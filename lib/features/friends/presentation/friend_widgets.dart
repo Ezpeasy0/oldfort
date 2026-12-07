@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/net_image.dart';
 import '../data/friend_repository.dart';
 
 class ProfileAvatar extends StatelessWidget {
@@ -32,12 +33,13 @@ class ProfileAvatar extends StatelessWidget {
       ),
       child: url == null
           ? fallback
-          : Image.network(
-              url,
-              fit: BoxFit.cover,
+          : NetImage(
+              url: url,
               width: size,
               height: size,
-              errorBuilder: (context, error, stackTrace) => fallback,
+              placeholder: fallback,
+              fallback: fallback,
+              showRetry: false,
             ),
     );
   }
@@ -130,6 +132,25 @@ class SmallButton extends StatelessWidget {
         ),
       ),
       child: Text(label),
+    );
+  }
+}
+
+class AdminBadge extends StatelessWidget {
+  const AdminBadge({super.key, this.label = 'ผู้ดูแล', this.fontSize = 13});
+
+  final String label;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(label, style: TextStyle(fontSize: fontSize, color: Colors.white)),
     );
   }
 }

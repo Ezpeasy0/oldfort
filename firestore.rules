@@ -31,6 +31,10 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'member') == 'admin';
     }
 
+    function isAdminUid(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.get('role', 'member') == 'admin';
+    }
+
     function isCommunityChat(chatId) {
       return chatId.matches('community_.+')
         && exists(/databases/$(database)/documents/communityRooms/$(chatId));
@@ -191,7 +195,9 @@ service cloud.firestore {
         && request.resource.data.to != request.auth.uid
         && request.resource.data.createdAt == request.time
         && exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.to))
-        && !areFriends(request.auth.uid, request.resource.data.to);
+        && !areFriends(request.auth.uid, request.resource.data.to)
+        && !isAdmin()
+        && !isAdminUid(request.resource.data.to);
 
       allow delete: if signedIn() && request.auth.uid in requestId.split('_');
       allow update: if false;
@@ -207,6 +213,8 @@ service cloud.firestore {
         && request.resource.data.memberIds[0] < request.resource.data.memberIds[1]
         && pairId == request.resource.data.memberIds[0] + '_' + request.resource.data.memberIds[1]
         && request.resource.data.createdAt == request.time
+        && !isAdminUid(request.resource.data.memberIds[0])
+        && !isAdminUid(request.resource.data.memberIds[1])
         && (
           (request.auth.uid == request.resource.data.memberIds[1]
             && exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.memberIds[0] + '_' + request.resource.data.memberIds[1])))
@@ -249,11 +257,14 @@ service cloud.firestore {
           && chatId == 'p_' + request.resource.data.memberIds[0] + '_' + request.resource.data.memberIds[1]
           && request.auth.uid in request.resource.data.memberIds
           && areFriends(request.resource.data.memberIds[0], request.resource.data.memberIds[1])
+          && !isAdminUid(request.resource.data.memberIds[0])
+          && !isAdminUid(request.resource.data.memberIds[1])
           && request.resource.data.createdAt == request.time
           && request.resource.data.lastReadAt.size() == 0)
         || (!chatId.matches('community_.*') && !isPrivateChat(chatId) && !isSupportChat(chatId)
           && request.resource.data.keys().hasOnly(['type', 'name', 'ownerId', 'memberIds', 'createdAt', 'lastReadAt'])
           && request.resource.data.type == 'group'
+          && !isAdmin()
           && request.resource.data.ownerId == request.auth.uid
           && request.auth.uid in request.resource.data.memberIds
           && request.resource.data.memberIds.size() >= 2
@@ -346,8 +357,11 @@ service cloud.firestore {
             || ((validTextMessage() || validMediaMessage(chatId))
               && !isSupportChat(chatId)
               && request.auth.uid in chatDoc().get('memberIds', [])
-              && (chatDoc().type == 'group'
-                || areFriends(chatDoc().memberIds[0], chatDoc().memberIds[1])))
+              && ((chatDoc().type == 'group' && !isAdmin())
+                || (chatDoc().type != 'group'
+                  && areFriends(chatDoc().memberIds[0], chatDoc().memberIds[1])
+                  && !isAdminUid(chatDoc().memberIds[0])
+                  && !isAdminUid(chatDoc().memberIds[1]))))
           );
 
         allow update, delete: if false;

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/net_image.dart';
 import '../data/community_room_repository.dart';
 import 'chat_widgets.dart';
 
@@ -128,7 +129,6 @@ class RoomCard extends StatelessWidget {
   }
 }
 
-/// Cover of a community room: uploaded image, then built-in image, then icon.
 class RoomCover extends StatelessWidget {
   const RoomCover({super.key, required this.room, this.iconSize = 30});
 
@@ -143,12 +143,7 @@ class RoomCover extends StatelessWidget {
     );
     final url = room.imageUrl;
     if (url != null) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => icon,
-        loadingBuilder: (context, child, progress) => progress == null ? child : icon,
-      );
+      return NetImage(url: url, placeholder: icon, fallback: icon, showRetry: iconSize > 40);
     }
     final asset = room.image;
     if (asset != null) {

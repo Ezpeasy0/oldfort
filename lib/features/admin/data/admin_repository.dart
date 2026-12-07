@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/firestore_streams.dart';
+
 class AdminUser {
   const AdminUser({
     required this.uid,
@@ -26,7 +28,6 @@ class AdminUser {
   String get fullName => '$firstName $lastName';
   bool get isAdmin => role == 'admin';
 
-  /// +66812345678 -> 081-234-5678
   String get displayPhone {
     if (!phone.startsWith('+66') || phone.length != 12) return phone;
     final local = '0${phone.substring(3)}';
@@ -55,11 +56,10 @@ class AdminRepository {
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
 
-  // Called by URL like checkPhone: the emulator cannot reach cloudfunctions.net.
   static const _setUserSuspendedUrl = 'https://setusersuspended-seuelxgtgq-as.a.run.app';
 
   Stream<List<AdminUser>> watchUsers() =>
-      _db.collection('users').snapshots().map((snap) {
+      _db.collection('users').serverReadySnapshots().map((snap) {
         final users = snap.docs.map(AdminUser.fromDoc).toList()
           ..sort((a, b) => a.fullName.compareTo(b.fullName));
         return users;

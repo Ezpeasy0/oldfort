@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/net_image.dart';
 import '../../friends/data/friend_repository.dart';
 import '../../friends/presentation/friend_widgets.dart';
 import '../data/chat_repository.dart';
@@ -151,9 +152,9 @@ class MessageBubble extends ConsumerWidget {
       );
     }
 
-    final senderName = showSender
-        ? ref.watch(publicProfileProvider(message.senderId)).value?.nickname ?? '...'
-        : null;
+    final sender = showSender ? ref.watch(publicProfileProvider(message.senderId)).value : null;
+    final senderName = showSender ? sender?.nickname ?? '...' : null;
+    final senderIsAdmin = sender?.isAdmin ?? false;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -174,9 +175,21 @@ class MessageBubble extends ConsumerWidget {
                 if (senderName != null)
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 2),
-                    child: Text(
-                      senderName,
-                      style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            senderName,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
+                          ),
+                        ),
+                        if (senderIsAdmin) ...[
+                          const SizedBox(width: 6),
+                          const AdminBadge(),
+                        ],
+                      ],
                     ),
                   ),
                 bubble,
@@ -231,7 +244,6 @@ class _ChatImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final w = message.width ?? 4;
     final h = message.height ?? 3;
     final ratio = (w / h).clamp(0.6, 1.8);
@@ -247,21 +259,7 @@ class _ChatImage extends StatelessWidget {
           width: width,
           child: AspectRatio(
             aspectRatio: ratio,
-            child: Image.network(
-              url,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) => progress == null
-                  ? child
-                  : ColoredBox(
-                      color: scheme.surfaceContainerHigh,
-                      child: const Center(child: CircularProgressIndicator()),
-                    ),
-              errorBuilder: (context, error, stackTrace) => ColoredBox(
-                color: scheme.surfaceContainerHigh,
-                child: Icon(Icons.broken_image_outlined,
-                    size: 48, color: scheme.onSurfaceVariant),
-              ),
-            ),
+            child: NetImage(url: url),
           ),
         ),
       ),
@@ -285,12 +283,10 @@ class ImageViewerPage extends StatelessWidget {
               child: InteractiveViewer(
                 maxScale: 5,
                 child: Center(
-                  child: Image.network(
-                    url,
+                  child: NetImage(
+                    url: url,
                     fit: BoxFit.contain,
-                    loadingBuilder: (context, child, progress) => progress == null
-                        ? child
-                        : const Center(child: CircularProgressIndicator()),
+                    placeholder: const Center(child: CircularProgressIndicator()),
                   ),
                 ),
               ),

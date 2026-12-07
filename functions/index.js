@@ -1,5 +1,5 @@
 const { onCall, HttpsError } = require('firebase-functions/https');
-const { onDocumentCreated } = require('firebase-functions/firestore');
+const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/firestore');
 const { setGlobalOptions } = require('firebase-functions');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
@@ -162,3 +162,23 @@ exports.setUserSuspended = onCall(async (request) => {
   });
   return { ok: true };
 });
+
+// Copies users/{uid}.role to publicProfiles/{uid}.role so other members can
+// see who is an admin (they can't read users/*). Only writes when the role
+// changes to or from admin, so normal sign-ups don't touch publicProfiles.
+exports.syncPublicRole = onDocumentWritten(
+  'users/{uid}',
+  async (event) => {
+    const before = event.data && event.data.before && event.data.before.data();
+    const after = event.data && event.data.after && event.data.after.data();
+    const oldRole = (before && before.role) || 'member';
+    const newRole = (after && after.role) || 'member';
+    if (oldRole === newRole) return;
+    if (oldRole !== 'admin' && newRole !== 'admin') return;
+
+    const ref = db.collection('publicProfiles').doc(event.params.uid);
+    const snap = await ref.get();
+    if (!snap.exists) return;
+    await ref.update({ role: newRole === 'admin' ? 'admin' : admin.firestore.FieldValue.delete() });
+  },
+);

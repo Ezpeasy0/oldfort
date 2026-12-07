@@ -289,6 +289,13 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     final isAdmin = ref.watch(currentUserProfileProvider).value?.isAdmin ?? false;
     final supportClosed = _type == ChatType.support && chat != null && chat.isClosed;
 
+    final otherUid =
+        _type == ChatType.private && chat != null && myUid != null ? chat.otherMemberId(myUid) : '';
+    final adminLocked = (_type == ChatType.private || _type == ChatType.group) &&
+        (isAdmin ||
+            (otherUid.isNotEmpty &&
+                (ref.watch(publicProfileProvider(otherUid)).value?.isAdmin ?? false)));
+
     final removedFromGroup = _type == ChatType.group &&
         myUid != null &&
         ref.watch(chatProvider(widget.chatId)).hasValue &&
@@ -355,7 +362,13 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
                       },
                     ),
             ),
-            if (supportClosed && myUid != null)
+            if (adminLocked)
+              _LockedBar(
+                text: isAdmin
+                    ? 'บัญชีผู้ดูแลระบบใช้แชทส่วนตัวและแชทกลุ่มไม่ได้'
+                    : 'บัญชีนี้เป็นผู้ดูแลระบบ จึงส่งข้อความในแชทนี้ไม่ได้\nติดต่อได้ที่ การตั้งค่า → ติดต่อขอความช่วยเหลือ',
+              )
+            else if (supportClosed && myUid != null)
               _SupportClosedBar(
                 isAdmin: isAdmin,
                 onRestart: () => _restartSupport(chat, myUid),
@@ -672,6 +685,32 @@ class _SupportClosedBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class _LockedBar extends StatelessWidget {
+  const _LockedBar({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 17, color: scheme.onSurfaceVariant),
       ),
     );
   }

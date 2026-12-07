@@ -127,6 +127,10 @@ class _AddFriendTabState extends ConsumerState<_AddFriendTab> {
         return;
       }
 
+      if (target.isAdmin) {
+        showAppSnack(context, 'เพิ่มบัญชีนี้เป็นเพื่อนไม่ได้ เพราะเป็นบัญชีผู้ดูแลระบบ', isError: true);
+        return;
+      }
       final friendIds = ref.read(friendIdsProvider).value ?? const [];
       if (friendIds.contains(target.uid)) {
         showAppSnack(context, 'คุณกับ ${target.nickname} เป็นเพื่อนกันอยู่แล้ว');
@@ -171,7 +175,13 @@ class _AddFriendTabState extends ConsumerState<_AddFriendTab> {
       );
     } on FirebaseException catch (e) {
       if (mounted) {
-        showAppSnack(context, 'ทำรายการไม่สำเร็จ (${e.code})', isError: true);
+        showAppSnack(
+          context,
+          e.code == 'permission-denied'
+              ? 'เพิ่มบัญชีนี้เป็นเพื่อนไม่ได้'
+              : 'ทำรายการไม่สำเร็จ (${e.code})',
+          isError: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);

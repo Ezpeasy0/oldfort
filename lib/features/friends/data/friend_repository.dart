@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/firestore_streams.dart';
 import '../../user/data/user_repository.dart';
 
 class PublicProfile {
@@ -11,12 +12,15 @@ class PublicProfile {
     required this.nickname,
     required this.friendCode,
     this.photoUrl,
+    this.isAdmin = false,
   });
 
   final String uid;
   final String nickname;
   final String friendCode;
   final String? photoUrl;
+
+  final bool isAdmin;
 
   factory PublicProfile.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
@@ -25,6 +29,7 @@ class PublicProfile {
       nickname: data['nickname'] as String? ?? '',
       friendCode: data['friendCode'] as String? ?? '',
       photoUrl: data['photoUrl'] as String?,
+      isAdmin: data['role'] == 'admin',
     );
   }
 }
@@ -116,7 +121,7 @@ class FriendRepository {
 
   Stream<List<String>> watchFriendIds(String myUid) => _friendships
       .where('memberIds', arrayContains: myUid)
-      .snapshots()
+      .serverReadySnapshots()
       .map((snap) => snap.docs
           .map((doc) => List<String>.from(doc.data()['memberIds'] as List))
           .map((ids) => ids.firstWhere((id) => id != myUid, orElse: () => ''))
@@ -125,12 +130,12 @@ class FriendRepository {
 
   Stream<List<FriendRequest>> watchIncoming(String myUid) => _requests
       .where('to', isEqualTo: myUid)
-      .snapshots()
+      .serverReadySnapshots()
       .map((snap) => snap.docs.map(FriendRequest.fromDoc).toList());
 
   Stream<List<FriendRequest>> watchOutgoing(String myUid) => _requests
       .where('from', isEqualTo: myUid)
-      .snapshots()
+      .serverReadySnapshots()
       .map((snap) => snap.docs.map(FriendRequest.fromDoc).toList());
 
   Future<SendRequestResult> sendRequest(String myUid, String toUid) async {
@@ -167,7 +172,6 @@ class FriendRepository {
   Future<void> removeFriend(String myUid, String friendUid) =>
       _friendships.doc(friendPairId(myUid, friendUid)).delete();
 }
-
 
 final friendRepositoryProvider = Provider<FriendRepository>(
   (ref) => FriendRepository(FirebaseFirestore.instance),

@@ -1,10 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/net_image.dart';
 import '../../chat/data/chat_repository.dart';
 import '../../chat/data/community_room_repository.dart';
 import '../../chat/presentation/chat_hub_page.dart';
@@ -24,7 +27,7 @@ class _AdminRoomsPageState extends ConsumerState<AdminRoomsPage> {
   @override
   void initState() {
     super.initState();
-    // Creates the original 3 rooms (cooking, dharma, pets) the first time an admin opens this page.
+
     ref.read(communityRoomRepositoryProvider).ensureDefaultRooms().catchError((Object e) {
       debugPrint('ensure default rooms failed: $e');
     });
@@ -88,7 +91,7 @@ class _AdminRoomsPageState extends ConsumerState<AdminRoomsPage> {
                     const SizedBox(height: 6),
                     Center(
                       child: Text(
-                        'ห้องที่ปิดจะไม่แสดงให้สมาชิกเห็น',
+                        'แตะที่ห้องเพื่อเข้าไปคุย · ห้องที่ปิดสมาชิกจะมองไม่เห็น',
                         style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
                       ),
                     ),
@@ -103,6 +106,7 @@ class _AdminRoomsPageState extends ConsumerState<AdminRoomsPage> {
                         children: [
                           for (final room in list)
                             AdminCard(
+                              onTap: () => context.push(AppRoutes.chatRoomPath(room.id)),
                               child: Row(
                                 children: [
                                   ClipRRect(
@@ -209,7 +213,7 @@ class _RoomDialogState extends State<_RoomDialog> {
     if (picked != null) {
       child = Image.memory(picked.bytes, fit: BoxFit.cover);
     } else if (!_removeCover && widget.room?.imageUrl != null) {
-      child = Image.network(widget.room!.imageUrl!, fit: BoxFit.cover);
+      child = NetImage(url: widget.room!.imageUrl!);
     } else if (widget.room?.image != null) {
       child = Image.asset(widget.room!.image!, fit: BoxFit.cover);
     } else {

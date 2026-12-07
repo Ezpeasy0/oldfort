@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/firestore_streams.dart';
 import '../../friends/data/friend_repository.dart';
 
 enum ChatType { community, private, group, support }
@@ -207,7 +208,7 @@ class ChatRepository {
 
   Stream<List<ChatRoom>> watchMyChats(String myUid) => _chats
       .where('memberIds', arrayContains: myUid)
-      .snapshots()
+      .serverReadySnapshots()
       .map((snap) {
         final rooms = snap.docs.map(ChatRoom.fromDoc).toList()
           ..sort((a, b) => b.sortTime.compareTo(a.sortTime));
@@ -216,7 +217,7 @@ class ChatRepository {
 
   Stream<List<ChatRoom>> watchSupportChats() => _chats
       .where('type', isEqualTo: 'support')
-      .snapshots()
+      .serverReadySnapshots()
       .map((snap) {
         final rooms = snap.docs.map(ChatRoom.fromDoc).toList()
           ..sort((a, b) => b.sortTime.compareTo(a.sortTime));
@@ -414,6 +415,35 @@ class ChatRepository {
     DocumentReference<Map<String, dynamic>> messageRef,
     Map<String, dynamic> content,
     String preview,
+  ) async {
+    try {
+      await _commitMessage(chatId, myUid, messageRef, content, preview);
+    } on FirebaseException catch (e) {
+
+      if (e.code != 'permission-denied' || !await _messageSaved(messageRef, myUid)) {
+        rethrow;
+      }
+    }
+  }
+
+  Future<bool> _messageSaved(
+    DocumentReference<Map<String, dynamic>> messageRef,
+    String myUid,
+  ) async {
+    try {
+      final snap = await messageRef.get(const GetOptions(source: Source.server));
+      return snap.exists && snap.data()?['senderId'] == myUid;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _commitMessage(
+    String chatId,
+    String myUid,
+    DocumentReference<Map<String, dynamic>> messageRef,
+    Map<String, dynamic> content,
+    String preview,
   ) {
     final batch = _db.batch();
     batch.set(messageRef, {
@@ -443,7 +473,6 @@ class ChatRepository {
     }
     return _chat(chatId).update({'lastReadAt.$myUid': FieldValue.serverTimestamp()});
   }
-
 
   Future<void> renameGroup(String chatId, String name) =>
       _chat(chatId).update({'name': name});

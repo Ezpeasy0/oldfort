@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_widgets.dart';
+import '../../user/data/user_repository.dart';
 import '../data/friend_repository.dart';
 import 'friend_widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -89,6 +90,7 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
     final incoming = ref.watch(incomingRequestsProvider).value ?? const [];
 
     final profile = profileAsync.value;
+    final viewerIsAdmin = ref.watch(currentUserProfileProvider).value?.isAdmin ?? false;
     final isMe = widget.uid == myUid;
     final isFriend = friendIds.contains(widget.uid);
     final sentRequest = outgoing.any((r) => r.toUid == widget.uid);
@@ -118,6 +120,11 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
                   style: TextStyle(fontSize: 24, color: scheme.onSurface),
                 ),
               ),
+              if (profile.isAdmin)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Center(child: AdminBadge(label: 'ผู้ดูแลระบบ', fontSize: 16)),
+                ),
               const SizedBox(height: 8),
               Center(
                 child: Text(
@@ -131,6 +138,13 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
                   child: Text('นี่คือโปรไฟล์ของคุณ',
                       style: TextStyle(fontSize: 18, color: scheme.onSurfaceVariant)),
                 )
+              else if (profile.isAdmin || viewerIsAdmin)
+                _adminNote(
+                  myUid: myUid,
+                  nickname: profile.nickname,
+                  isFriend: isFriend,
+                  viewerIsAdmin: viewerIsAdmin,
+                )
               else
                 _buildActions(
                   myUid: myUid,
@@ -143,6 +157,34 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _adminNote({
+    required String myUid,
+    required String nickname,
+    required bool isFriend,
+    required bool viewerIsAdmin,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Text(
+          viewerIsAdmin
+              ? 'บัญชีผู้ดูแลระบบเพิ่มเพื่อนและแชทส่วนตัวไม่ได้'
+              : 'บัญชีนี้เป็นผู้ดูแลระบบ จึงเพิ่มเพื่อนและแชทส่วนตัวไม่ได้\nติดต่อได้ที่ การตั้งค่า → ติดต่อขอความช่วยเหลือ',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
+        ),
+        if (isFriend) ...[
+          const SizedBox(height: 16),
+          SmallButton(
+            label: 'ลบเพื่อน',
+            primary: false,
+            onPressed: _busy ? null : () => _confirmRemove(myUid, nickname),
+          ),
+        ],
+      ],
     );
   }
 
