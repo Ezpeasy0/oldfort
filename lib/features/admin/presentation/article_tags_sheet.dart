@@ -179,6 +179,7 @@ class _ArticleTagsSheetState extends ConsumerState<_ArticleTagsSheet> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
+                    minimumSize: const Size(96, 56),
                   ),
                   onPressed: _busy ? null : () => _add(list),
                   icon: const Icon(Icons.add),
