@@ -37,6 +37,7 @@ class ChatRoom {
     this.status,
     this.lastAdminId,
     this.closedBy,
+    this.hiddenAt = const {},
   });
 
   final String id;
@@ -53,6 +54,14 @@ class ChatRoom {
   final String? status;
   final String? lastAdminId;
   final String? closedBy;
+  final Map<String, DateTime> hiddenAt;
+
+  bool isHiddenFor(String uid) {
+    final hidden = hiddenAt[uid];
+    if (hidden == null) return false;
+    final last = lastMessageAt;
+    return last == null || !last.isAfter(hidden);
+  }
 
   bool get isClosed => status == 'closed';
   String get supportMemberUid => id.startsWith('support_') ? id.substring(8) : '';
@@ -67,6 +76,14 @@ class ChatRoom {
       rawReads.forEach((key, value) {
         final at = _toDate(value);
         if (key is String && at != null) reads[key] = at;
+      });
+    }
+    final hidden = <String, DateTime>{};
+    final rawHidden = data['hiddenAt'];
+    if (rawHidden is Map) {
+      rawHidden.forEach((key, value) {
+        final at = _toDate(value);
+        if (key is String && at != null) hidden[key] = at;
       });
     }
     return ChatRoom(
@@ -84,6 +101,7 @@ class ChatRoom {
       status: data['status'] as String?,
       lastAdminId: data['lastAdminId'] as String?,
       closedBy: data['closedBy'] as String?,
+      hiddenAt: hidden,
     );
   }
 
@@ -278,6 +296,9 @@ class ChatRepository {
       });
     return batch.commit();
   }
+
+  Future<void> hideChat(String chatId, String myUid) =>
+      _chat(chatId).update({'hiddenAt.$myUid': FieldValue.serverTimestamp()});
 
   Future<String> ensurePrivateChat(String myUid, String friendUid) async {
     final chatId = 'p_${friendPairId(myUid, friendUid)}';

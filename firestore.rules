@@ -305,6 +305,10 @@ service cloud.firestore {
         ))
         || (!isCommunityChat(chatId) && !isSupportChat(chatId)
           && request.auth.uid in resource.data.get('memberIds', []) && (
+          (onlyChanged(['hiddenAt'])
+            && request.resource.data.hiddenAt.diff(resource.data.get('hiddenAt', {}))
+                 .affectedKeys().hasOnly([request.auth.uid]))
+          ||
           (onlyChanged(['lastReadAt']) && onlyMyReadChanged())
           || (onlyChanged(['lastMessage', 'lastMessageAt', 'lastSenderId', 'lastReadAt'])
             && onlyMyReadChanged()

@@ -45,7 +45,14 @@ class PrivateChatsPage extends ConsumerWidget {
             const BackTextButton(),
             const PageTitle('แชทส่วนตัว'),
             const SizedBox(height: 16),
-            Text('แชท', style: TextStyle(fontSize: 18, color: scheme.tertiary)),
+            Row(
+              children: [
+                Text('แชท', style: TextStyle(fontSize: 18, color: scheme.tertiary)),
+                const Spacer(),
+                Text('กดค้างที่แชทเพื่อลบ',
+                    style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
+              ],
+            ),
             const SizedBox(height: 4),
             chats.when(
               loading: () => const Padding(
@@ -53,7 +60,10 @@ class PrivateChatsPage extends ConsumerWidget {
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (e, _) => Text('โหลดแชทไม่สำเร็จ\n$e'),
-              data: (list) {
+              data: (all) {
+                final list = myUid == null
+                    ? const <ChatRoom>[]
+                    : all.where((c) => !c.isHiddenFor(myUid)).toList();
                 if (list.isEmpty || myUid == null) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 40),
@@ -84,6 +94,40 @@ class _ChatListTile extends ConsumerWidget {
   final ChatRoom chat;
   final String myUid;
 
+  Future<void> _confirmHide(BuildContext context, WidgetRef ref, String title) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ลบแชท'),
+        content: Text(
+          'ลบแชท "$title" ออกจากเครื่องของคุณใช่ไหม\n'
+          'ข้อความเก่าจะหายเฉพาะฝั่งคุณ อีกฝ่ายยังเห็นอยู่\n'
+          'ถ้ามีข้อความใหม่ แชทจะกลับมาในรายการ',
+          style: const TextStyle(fontSize: 18),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('ยกเลิก'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('ลบแชท'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(chatRepositoryProvider).hideChat(chat.id, myUid);
+      if (context.mounted) showAppSnack(context, 'ลบแชทแล้ว');
+    } on FirebaseException catch (e) {
+      if (context.mounted) {
+        showAppSnack(context, 'ลบแชทไม่สำเร็จ (${e.code})', isError: true);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
@@ -101,6 +145,7 @@ class _ChatListTile extends ConsumerWidget {
 
     return InkWell(
       onTap: () => context.push(AppRoutes.chatRoomPath(chat.id)),
+      onLongPress: () => _confirmHide(context, ref, title),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(

@@ -320,7 +320,13 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
                   : messagesAsync.when(
                       loading: () => const Center(child: CircularProgressIndicator()),
                       error: (e, _) => _CenterNote('โหลดข้อความไม่สำเร็จ\n$e'),
-                      data: (messages) {
+                      data: (allMessages) {
+                        final hiddenAt = myUid == null ? null : chat?.hiddenAt[myUid];
+                        final messages = hiddenAt == null
+                            ? allMessages
+                            : allMessages
+                                .where((m) => m.createdAt == null || m.createdAt!.isAfter(hiddenAt))
+                                .toList();
                         if (messages.isEmpty) {
                           return const _CenterNote('ยังไม่มีข้อความ\nเริ่มทักทายได้เลย');
                         }
