@@ -64,6 +64,13 @@ service firebase.storage {
       allow update: if false;
     }
 
+    match /articles/{articleId}/{fileName} {
+      allow read: if signedIn();
+      allow create: if signedIn() && isAdmin() && isImageUnder(5);
+      allow delete: if signedIn() && isAdmin();
+      allow update: if false;
+    }
+
     match /users/{uid}/{fileName} {
       allow read: if signedIn();
       allow create: if signedIn()

@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/presentation/admin_article_edit_page.dart';
+import '../../features/admin/presentation/admin_articles_page.dart';
 import '../../features/admin/presentation/admin_rooms_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/admin/presentation/support_inbox_page.dart';
+import '../../features/articles/presentation/article_detail_page.dart';
+import '../../features/articles/presentation/articles_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/otp_page.dart';
 import '../../features/auth/presentation/pdpa_page.dart';
@@ -49,11 +53,18 @@ class AppRoutes {
   static const adminUsers = '/admin/users';
   static const adminUserDetail = '/admin/users/:uid';
   static const adminRooms = '/admin/rooms';
+  static const articles = '/articles';
+  static const article = '/articles/:articleId';
+  static const adminArticles = '/admin/articles';
+  static const adminArticleNew = '/admin/articles/new';
+  static const adminArticleEdit = '/admin/articles/:articleId';
 
   static String userProfilePath(String uid) => '/user/$uid';
   static String chatRoomPath(String chatId) => '/chat/room/$chatId';
   static String groupSettingsPath(String chatId) => '/chat/room/$chatId/settings';
   static String adminUserDetailPath(String uid) => '/admin/users/$uid';
+  static String articlePath(String id) => '/articles/$id';
+  static String adminArticleEditPath(String id) => '/admin/articles/$id';
 }
 
 class OtpArgs {
@@ -209,6 +220,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.adminRooms,
         builder: (context, state) => const AdminRoomsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.articles,
+        builder: (context, state) => const ArticlesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.article,
+        builder: (context, state) =>
+            ArticleDetailPage(articleId: state.pathParameters['articleId']!),
+      ),
+      GoRoute(
+        path: AppRoutes.adminArticles,
+        builder: (context, state) => const AdminArticlesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminArticleNew,
+        builder: (context, state) => const AdminArticleEditPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminArticleEdit,
+        builder: (context, state) =>
+            AdminArticleEditPage(articleId: state.pathParameters['articleId']!),
       ),
     ],
   );

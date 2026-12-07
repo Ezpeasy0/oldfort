@@ -54,7 +54,7 @@ class HomePage extends ConsumerWidget {
       _MenuItem('แชท พูดคุย', Icons.chat_bubble_outline_rounded, AppRoutes.chat),
       _MenuItem('เพื่อน', Icons.people_outline_rounded, AppRoutes.friends),
       _MenuItem('เกมทดสอบ\nสุขภาพ', Icons.sports_esports_outlined),
-      _MenuItem('บทความสุขภาพ', Icons.description_outlined),
+      _MenuItem('บทความสุขภาพ', Icons.description_outlined, AppRoutes.articles),
       _MenuItem('แบบสอบถาม\nสุขภาพทั่วไป', Icons.question_mark_rounded),
     ];
 
@@ -154,7 +154,7 @@ class _AdminHome extends ConsumerWidget {
       (const _MenuItem('แชทช่วยเหลือ', Icons.support_agent_rounded, AppRoutes.adminSupport), waiting),
       (const _MenuItem('จัดการผู้ใช้', Icons.manage_accounts_outlined, AppRoutes.adminUsers), 0),
       (const _MenuItem('ห้องแชทชุมชน', Icons.forum_outlined, AppRoutes.adminRooms), 0),
-      (const _MenuItem('การตั้งค่า', Icons.settings_outlined, AppRoutes.settings), 0),
+      (const _MenuItem('บทความสุขภาพ', Icons.description_outlined, AppRoutes.adminArticles), 0),
     ];
 
     return Scaffold(
@@ -185,6 +185,19 @@ class _AdminHome extends ConsumerWidget {
                         ],
                       ),
                     ),
+                  Row(
+                    children: [
+                      const Spacer(),
+                      Expanded(
+                        flex: 2,
+                        child: _MenuTile(
+                          item: const _MenuItem('การตั้งค่า', Icons.settings_outlined),
+                          onTap: () => context.push(AppRoutes.settings),
+                        ),
+                      ),
+                      const Spacer(),
+                    ],
+                  ),
                 ],
               ),
             ),
