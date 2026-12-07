@@ -100,9 +100,7 @@ class _ChatListTile extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('ลบแชท'),
         content: Text(
-          'ลบแชท "$title" ออกจากเครื่องของคุณใช่ไหม\n'
-          'ข้อความเก่าจะหายเฉพาะฝั่งคุณ อีกฝ่ายยังเห็นอยู่\n'
-          'ถ้ามีข้อความใหม่ แชทจะกลับมาในรายการ',
+          'ลบแชท "$title" ออกจากเครื่องของคุณใช่หรือไม่',
           style: const TextStyle(fontSize: 18),
         ),
         actions: [
