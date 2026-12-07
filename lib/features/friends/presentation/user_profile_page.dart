@@ -171,8 +171,8 @@ class _UserProfilePageState extends ConsumerState<UserProfilePage> {
       children: [
         Text(
           viewerIsAdmin
-              ? 'บัญชีผู้ดูแลระบบเพิ่มเพื่อนและแชทส่วนตัวไม่ได้'
-              : 'บัญชีนี้เป็นผู้ดูแลระบบ จึงเพิ่มเพื่อนและแชทส่วนตัวไม่ได้\nติดต่อได้ที่ การตั้งค่า → ติดต่อขอความช่วยเหลือ',
+              ? 'บัญชีผู้ดูแลระบบ ไม่สามารถเพิ่มเพื่อนและแชทส่วนตัว'
+              : 'บัญชีนี้เป็นผู้ดูแลระบบ ผู้ใช้ไม่สามารถเพิ่มเพื่อนและแชทส่วนตัวได้',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
         ),
