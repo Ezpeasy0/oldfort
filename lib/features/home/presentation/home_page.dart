@@ -9,41 +9,11 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../chat/data/chat_repository.dart';
 import '../../friends/data/friend_repository.dart';
 import '../../friends/presentation/friend_widgets.dart';
-import '../../reminders/data/exercise_notification_service.dart';
-import '../../reminders/data/medication_notification_service.dart';
-import '../../reminders/data/water_notification_service.dart';
+import '../../reminders/presentation/reminder_syncer.dart';
 import '../../user/data/user_repository.dart';
 
-Future<void> _syncRemindersForUser(String? userId) async {
-  try {
-    await MedicationNotificationService.instance.syncForUser(userId);
-  } catch (_) {}
-  try {
-    await WaterNotificationService.instance.syncForUser(userId);
-  } catch (_) {}
-  try {
-    await ExerciseNotificationService.instance.syncForUser(userId);
-  } catch (_) {}
-}
-
-class HomePage extends ConsumerStatefulWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
-
-  @override
-  ConsumerState<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends ConsumerState<HomePage> {
-  String? _lastSyncedUid;
-  bool _didInitialSync = false;
-
-  void _syncIfNeeded(String? nextUid) {
-    if (!_didInitialSync || _lastSyncedUid != nextUid) {
-      _didInitialSync = true;
-      _lastSyncedUid = nextUid;
-      _syncRemindersForUser(nextUid);
-    }
-  }
 
   void _openMenu(BuildContext context, _MenuItem item) {
     final route = item.route;
@@ -72,27 +42,10 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    ref.listen<String?>(
-      currentUserProfileProvider.select((asyncVal) => asyncVal.value?.uid),
-      (previousUid, nextUid) {
-        if (previousUid != nextUid) {
-          _syncIfNeeded(nextUid);
-        }
-      },
-    );
-
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final profile = ref.watch(currentUserProfileProvider).value;
     final photoUrl = ref.watch(myPublicProfileProvider).value?.photoUrl;
-
-    if (!_didInitialSync) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _syncIfNeeded(profile?.uid);
-        }
-      });
-    }
 
     if (profile != null && profile.isAdmin) {
       return PushStarter(
@@ -118,7 +71,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     ];
 
     return PushStarter(
-      child: Scaffold(
+      child: ReminderSyncer(
+        child: Scaffold(
         body: SingleChildScrollView(
           child: Column(
             children: [
@@ -169,7 +123,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    // ปุ่ม SOS โทร 1669 (ใหญ่กว่าปุ่มอื่นเล็กน้อย)
                     Row(
                       children: [
                         const Spacer(),
@@ -194,6 +147,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

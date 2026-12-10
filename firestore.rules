@@ -118,6 +118,30 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      match /reminders/{reminderId} {
+        function validReminder(d) {
+          return d.type in ['medication', 'water', 'exercise']
+            && validText(d.name, 60)
+            && d.times is list
+            && d.times.size() <= 20
+            && (!('imageUrl' in d) || (d.imageUrl is string && d.imageUrl.size() <= 2048));
+        }
+
+        allow read, delete: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['type', 'name', 'times', 'imageUrl', 'createdAt', 'updatedAt'])
+          && validReminder(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'times', 'imageUrl', 'updatedAt'])
+          && validReminder(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+      }
+
       match /devices/{token} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)

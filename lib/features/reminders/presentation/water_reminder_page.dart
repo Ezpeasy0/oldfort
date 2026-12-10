@@ -1,10 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../user/data/user_repository.dart';
-import '../data/water_notification_service.dart';
+import '../data/reminder_repository.dart';
+import '../data/reminder_scheduler.dart';
 
 class WaterReminderPage extends ConsumerStatefulWidget {
   const WaterReminderPage({super.key});
@@ -15,82 +17,63 @@ class WaterReminderPage extends ConsumerStatefulWidget {
 
 class _WaterReminderPageState extends ConsumerState<WaterReminderPage> {
   final List<TimeOfDay> _times = [];
+  bool _loaded = false;
   bool _isSaving = false;
-  String? _activeUserId;
-  bool _hasLoadedInitialUser = false;
 
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(
-      () => _switchUser(ref.read(currentUserProfileProvider).value?.uid),
-    );
-  }
-
-  Future<void> _switchUser(String? userId, {bool syncAlerts = false}) async {
-    _activeUserId = userId;
-    await WaterNotificationService.instance.init();
-    final saved = await WaterNotificationService.instance.loadSavedTimesForUser(
-      userId: userId,
-    );
-    if (!mounted || _activeUserId != userId) return;
-    setState(() {
-      _times
-        ..clear()
-        ..addAll(saved);
-    });
-
-    if (syncAlerts) {
-      try {
-        await WaterNotificationService.instance.scheduleTimes(saved);
-      } catch (_) {}
+  Reminder? _water(List<Reminder>? list) {
+    for (final r in list ?? const <Reminder>[]) {
+      if (r.kind == ReminderKind.water) return r;
     }
+    return null;
   }
 
   Future<void> _pickAndSetTime({int? editIndex}) async {
     final baseTime = editIndex != null
         ? _times[editIndex]
-        : (_times.isNotEmpty
-              ? _times.last
-              : const TimeOfDay(hour: 8, minute: 0));
+        : (_times.isNotEmpty ? _times.last : const TimeOfDay(hour: 8, minute: 0));
 
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: baseTime.hour, minute: baseTime.minute),
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!,
-        );
-      },
+      initialTime: baseTime,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );
-
     if (picked == null || !mounted) return;
-    final nextTime = TimeOfDay(hour: picked.hour, minute: picked.minute);
+    final next = [..._times];
+    if (editIndex != null) next.removeAt(editIndex);
+    next.add(picked);
     setState(() {
-      if (editIndex != null) {
-        _times[editIndex] = nextTime;
-      } else {
-        _times.add(nextTime);
-      }
+      _times
+        ..clear()
+        ..addAll(sortedTimes(next));
     });
   }
 
   void _removeTimeAt(int index) {
-    setState(() {
-      _times.removeAt(index);
-    });
+    setState(() => _times.removeAt(index));
   }
 
   Future<void> _saveReminders() async {
-    if (_isSaving) return;
+    final uid = ref.read(authUserProvider).value?.uid;
+    if (_isSaving || uid == null) return;
     setState(() => _isSaving = true);
-
     try {
-      await WaterNotificationService.instance.saveAndScheduleTimesForUser(
-        _times,
-        userId: _activeUserId,
-      );
+      if (_times.isNotEmpty) await ReminderScheduler.instance.requestPermissionOnce();
+      final existing = _water(ref.read(myRemindersProvider).value);
+      final repo = ref.read(reminderRepositoryProvider);
+      if (_times.isEmpty && existing != null) {
+        await repo.delete(uid, existing);
+      } else if (_times.isNotEmpty) {
+        await repo.save(
+          uid: uid,
+          kind: ReminderKind.water,
+          name: 'ดื่มน้ำ',
+          times: _times,
+          existing: existing,
+        );
+      }
       if (!mounted) return;
       showAppSnack(
         context,
@@ -98,28 +81,21 @@ class _WaterReminderPageState extends ConsumerState<WaterReminderPage> {
             ? 'บันทึกแล้ว (ยกเลิกการแจ้งเตือนการดื่มน้ำทั้งหมด)'
             : 'บันทึกและตั้งแจ้งเตือนการดื่มน้ำ ${_times.length} เวลาแล้ว',
       );
-    } catch (e) {
-      if (!mounted) return;
-      showAppSnack(context, 'ตั้งการแจ้งเตือนไม่สำเร็จ: $e', isError: true);
+    } on FirebaseException catch (e) {
+      if (mounted) showAppSnack(context, 'บันทึกไม่สำเร็จ (${e.code})', isError: true);
     } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final userId = ref.watch(currentUserProfileProvider).value?.uid;
+    final reminders = ref.watch(myRemindersProvider);
 
-    if (!_hasLoadedInitialUser || userId != _activeUserId) {
-      _hasLoadedInitialUser = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && userId != _activeUserId) {
-          _switchUser(userId, syncAlerts: true);
-        }
-      });
+    if (!_loaded && reminders.hasValue) {
+      _loaded = true;
+      _times.addAll(sortedTimes(_water(reminders.value)?.times ?? const []));
     }
 
     return Scaffold(
@@ -139,43 +115,51 @@ class _WaterReminderPageState extends ConsumerState<WaterReminderPage> {
               ),
             ),
             const SizedBox(height: 16),
-            Center(
-              child: _RoundActionButton(
-                size: 56,
-                icon: Icons.add_rounded,
-                iconSize: 30,
-                onTap: () => _pickAndSetTime(),
-              ),
-            ),
-            const SizedBox(height: 24),
-            for (var i = 0; i < _times.length; i++) ...[
-              _TimeRowItem(
-                time: _times[i],
-                onEditTap: () => _pickAndSetTime(editIndex: i),
-                onRemoveTap: () => _removeTimeAt(i),
-              ),
-              const SizedBox(height: 14),
-            ],
-            const SizedBox(height: 20),
-            Center(
-              child: SizedBox(
-                width: 210,
-                height: 54,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _saveReminders,
-                  child: _isSaving
-                      ? SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: scheme.onPrimary,
-                          ),
-                        )
-                      : const Text('บันทึก'),
+            if (!_loaded)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else ...[
+              if (_times.length < ReminderRepository.maxTimes)
+                Center(
+                  child: _RoundActionButton(
+                    size: 56,
+                    icon: Icons.add_rounded,
+                    iconSize: 30,
+                    onTap: () => _pickAndSetTime(),
+                  ),
+                ),
+              const SizedBox(height: 24),
+              for (var i = 0; i < _times.length; i++) ...[
+                _TimeRowItem(
+                  time: _times[i],
+                  onEditTap: () => _pickAndSetTime(editIndex: i),
+                  onRemoveTap: () => _removeTimeAt(i),
+                ),
+                const SizedBox(height: 14),
+              ],
+              const SizedBox(height: 20),
+              Center(
+                child: SizedBox(
+                  width: 210,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _saveReminders,
+                    child: _isSaving
+                        ? SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: scheme.onPrimary,
+                            ),
+                          )
+                        : const Text('บันทึก'),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -197,7 +181,7 @@ class _TimeRowItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final formatted = WaterNotificationService.formatTimeOfDay(time);
+    final formatted = formatTime(time);
 
     return Row(
       children: [

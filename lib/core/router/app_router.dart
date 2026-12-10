@@ -7,10 +7,9 @@ import '../../features/admin/presentation/admin_rooms_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/admin/presentation/support_inbox_page.dart';
 import '../../features/reminders/presentation/reminder_hub_page.dart';
-import '../../features/reminders/presentation/medication_reminder_page.dart';
-import '../../features/reminders/presentation/add_medication_page.dart';
+import '../../features/reminders/data/reminder_repository.dart';
+import '../../features/reminders/presentation/reminder_list_page.dart';
 import '../../features/reminders/presentation/water_reminder_page.dart';
-import '../../features/reminders/presentation/exercise_reminder_page.dart';
 import '../../features/articles/presentation/article_detail_page.dart';
 import '../../features/articles/presentation/articles_page.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -49,7 +48,6 @@ class AppRoutes {
   static const userProfile = '/user/:uid';
   static const reminders = '/reminders';
   static const medicationReminder = '/reminders/medication';
-  static const addMedicationReminder = '/reminders/medication/add';
   static const waterReminder = '/reminders/water';
   static const exerciseReminder = '/reminders/exercise';
   static const chat = '/chat';
@@ -85,7 +83,7 @@ class OtpArgs {
     this.resendToken,
   });
 
-  final String phoneNumber; // 0812345678
+  final String phoneNumber;
   final String verificationId;
   final int? resendToken;
 }
@@ -192,19 +190,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.medicationReminder,
-        builder: (context, state) => const MedicationReminderPage(), //
-      ),
-      GoRoute(
-        path: AppRoutes.addMedicationReminder,
-        builder: (context, state) => const AddMedicationPage(),
+        builder: (context, state) => const ReminderListPage(kind: ReminderKind.medication),
       ),
       GoRoute(
         path: AppRoutes.waterReminder,
-        builder: (context, state) => const WaterReminderPage(), //
+        builder: (context, state) => const WaterReminderPage(),
       ),
       GoRoute(
         path: AppRoutes.exerciseReminder,
-        builder: (context, state) => const ExerciseReminderPage(),
+        builder: (context, state) => const ReminderListPage(kind: ReminderKind.exercise),
       ),
       GoRoute(
         path: AppRoutes.chat,

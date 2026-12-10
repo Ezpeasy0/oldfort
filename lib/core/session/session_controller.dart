@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/friends/data/friend_repository.dart';
+import '../../features/reminders/data/reminder_scheduler.dart';
 
 enum SessionStatus { loading, signedOut, needsProfile, ready, error }
 
@@ -25,7 +26,6 @@ class SessionController extends ChangeNotifier {
 
   String? errorMessage;
 
-  /// Set when the account was suspended by an admin; the login page shows it once.
   static String? signOutNotice;
 
   String? _phoneSyncTried;
@@ -36,6 +36,7 @@ class SessionController extends ChangeNotifier {
     _profileSub = null;
 
     if (user == null) {
+      ReminderScheduler.instance.clear();
       _setStatus(SessionStatus.signedOut);
       return;
     }
