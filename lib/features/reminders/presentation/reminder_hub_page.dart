@@ -36,7 +36,6 @@ enum ReminderType {
 class ReminderHubPage extends StatelessWidget {
   const ReminderHubPage({super.key, this.onSelectType});
 
-  /// หากไม่ส่ง callback เข้ามา จะนำทางผ่าน GoRouter ตามประเภทที่เลือก
   final ValueChanged<ReminderType>? onSelectType;
 
   void _handleSelect(BuildContext context, ReminderType type) {

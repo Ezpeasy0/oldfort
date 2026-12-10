@@ -60,7 +60,6 @@ class ExerciseReminderPage extends ConsumerStatefulWidget {
     this.bmiImageAsset = 'assets/images/reminder/bmi.png',
   });
 
-  /// เริ่มต้นเป็นลิสต์ว่าง [] เพื่อให้มีเฉพาะปุ่ม + เพิ่มการแจ้งเตือน กับ คำนวณค่า BMI
   final List<ExerciseProfile> initialExercises;
   final VoidCallback? onAddTap;
   final ValueChanged<ExerciseProfile>? onExerciseTap;

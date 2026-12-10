@@ -58,7 +58,6 @@ class MedicationReminderPage extends ConsumerStatefulWidget {
     this.onMedicationTap,
   });
 
-  /// เริ่มต้นเป็นลิสต์ว่าง [] เพื่อให้มีเฉพาะปุ่ม + เพิ่มการแจ้งเตือน
   final List<MedicationProfile> initialMedications;
   final VoidCallback? onAddTap;
   final ValueChanged<MedicationProfile>? onMedicationTap;
