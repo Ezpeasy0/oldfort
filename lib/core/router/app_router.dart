@@ -6,6 +6,11 @@ import '../../features/admin/presentation/admin_articles_page.dart';
 import '../../features/admin/presentation/admin_rooms_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/admin/presentation/support_inbox_page.dart';
+import '../../features/reminders/presentation/reminder_hub_page.dart';
+import '../../features/reminders/presentation/medication_reminder_page.dart';
+import '../../features/reminders/presentation/add_medication_page.dart';
+import '../../features/reminders/presentation/water_reminder_page.dart';
+import '../../features/reminders/presentation/exercise_reminder_page.dart';
 import '../../features/articles/presentation/article_detail_page.dart';
 import '../../features/articles/presentation/articles_page.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -42,6 +47,11 @@ class AppRoutes {
   static const display = '/settings/display';
   static const friends = '/friends';
   static const userProfile = '/user/:uid';
+  static const reminders = '/reminders';
+  static const medicationReminder = '/reminders/medication';
+  static const addMedicationReminder = '/reminders/medication/add';
+  static const waterReminder = '/reminders/water';
+  static const exerciseReminder = '/reminders/exercise';
   static const chat = '/chat';
   static const communityRooms = '/chat/community';
   static const privateChats = '/chat/private';
@@ -61,7 +71,8 @@ class AppRoutes {
 
   static String userProfilePath(String uid) => '/user/$uid';
   static String chatRoomPath(String chatId) => '/chat/room/$chatId';
-  static String groupSettingsPath(String chatId) => '/chat/room/$chatId/settings';
+  static String groupSettingsPath(String chatId) =>
+      '/chat/room/$chatId/settings';
   static String adminUserDetailPath(String uid) => '/admin/users/$uid';
   static String articlePath(String id) => '/articles/$id';
   static String adminArticleEditPath(String id) => '/admin/articles/$id';
@@ -109,11 +120,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           _authFlow.contains(location) ? null : AppRoutes.login,
         SessionStatus.needsProfile =>
           _onboarding.contains(location) ? null : AppRoutes.registerInfo,
-        SessionStatus.ready => (location == AppRoutes.splash ||
-                _authFlow.contains(location) ||
-                _onboarding.contains(location))
-            ? AppRoutes.home
-            : null,
+        SessionStatus.ready =>
+          (location == AppRoutes.splash ||
+                  _authFlow.contains(location) ||
+                  _onboarding.contains(location))
+              ? AppRoutes.home
+              : null,
       };
     },
     routes: [
@@ -173,6 +185,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.userProfile,
         builder: (context, state) =>
             UserProfilePage(uid: state.pathParameters['uid']!),
+      ),
+      GoRoute(
+        path: AppRoutes.reminders,
+        builder: (context, state) => const ReminderHubPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.medicationReminder,
+        builder: (context, state) => const MedicationReminderPage(), //
+      ),
+      GoRoute(
+        path: AppRoutes.addMedicationReminder,
+        builder: (context, state) => const AddMedicationPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.waterReminder,
+        builder: (context, state) => const WaterReminderPage(), //
+      ),
+      GoRoute(
+        path: AppRoutes.exerciseReminder,
+        builder: (context, state) => const ExerciseReminderPage(),
       ),
       GoRoute(
         path: AppRoutes.chat,

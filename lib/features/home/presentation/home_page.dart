@@ -1,19 +1,49 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/notifications/push_service.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../chat/data/chat_repository.dart';
 import '../../friends/data/friend_repository.dart';
 import '../../friends/presentation/friend_widgets.dart';
+import '../../reminders/data/exercise_notification_service.dart';
+import '../../reminders/data/medication_notification_service.dart';
+import '../../reminders/data/water_notification_service.dart';
 import '../../user/data/user_repository.dart';
 
-class HomePage extends ConsumerWidget {
+Future<void> _syncRemindersForUser(String? userId) async {
+  try {
+    await MedicationNotificationService.instance.syncForUser(userId);
+  } catch (_) {}
+  try {
+    await WaterNotificationService.instance.syncForUser(userId);
+  } catch (_) {}
+  try {
+    await ExerciseNotificationService.instance.syncForUser(userId);
+  } catch (_) {}
+}
+
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
+
+  @override
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  String? _lastSyncedUid;
+  bool _didInitialSync = false;
+
+  void _syncIfNeeded(String? nextUid) {
+    if (!_didInitialSync || _lastSyncedUid != nextUid) {
+      _didInitialSync = true;
+      _lastSyncedUid = nextUid;
+      _syncRemindersForUser(nextUid);
+    }
+  }
 
   void _openMenu(BuildContext context, _MenuItem item) {
     final route = item.route;
@@ -33,15 +63,36 @@ class HomePage extends ConsumerWidget {
       opened = false;
     }
     if (!opened && context.mounted) {
-      showAppSnack(context, 'เปิดหน้าโทรออกไม่ได้ กรุณากดโทร 1669 เอง',
-          isError: true);
+      showAppSnack(
+        context,
+        'เปิดหน้าโทรออกไม่ได้ กรุณากดโทร 1669 เอง',
+        isError: true,
+      );
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    ref.listen<String?>(
+      currentUserProfileProvider.select((asyncVal) => asyncVal.value?.uid),
+      (previousUid, nextUid) {
+        if (previousUid != nextUid) {
+          _syncIfNeeded(nextUid);
+        }
+      },
+    );
+
+    final scheme = Theme.of(context).colorScheme;
     final profile = ref.watch(currentUserProfileProvider).value;
     final photoUrl = ref.watch(myPublicProfileProvider).value?.photoUrl;
+
+    if (!_didInitialSync) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _syncIfNeeded(profile?.uid);
+        }
+      });
+    }
 
     if (profile != null && profile.isAdmin) {
       return PushStarter(
@@ -50,8 +101,16 @@ class HomePage extends ConsumerWidget {
     }
 
     const menus = <_MenuItem>[
-      _MenuItem('การแจ้งเตือน\nสุขภาพ', Icons.notifications_none_rounded),
-      _MenuItem('แชท พูดคุย', Icons.chat_bubble_outline_rounded, AppRoutes.chat),
+      _MenuItem(
+        'การแจ้งเตือน\nสุขภาพ',
+        Icons.notifications_none_rounded,
+        AppRoutes.reminders,
+      ),
+      _MenuItem(
+        'แชท พูดคุย',
+        Icons.chat_bubble_outline_rounded,
+        AppRoutes.chat,
+      ),
       _MenuItem('เพื่อน', Icons.people_outline_rounded, AppRoutes.friends),
       _MenuItem('เกมทดสอบ\nสุขภาพ', Icons.sports_esports_outlined),
       _MenuItem('บทความสุขภาพ', Icons.description_outlined, AppRoutes.articles),
@@ -82,22 +141,27 @@ class HomePage extends ConsumerWidget {
                             ),
                             const SizedBox(width: 20),
                             Expanded(
-                              child: _MenuTile(
-                                item: menus[i + 1],
-                                onTap: () => _openMenu(context, menus[i + 1]),
-                              ),
+                              child: i + 1 < menus.length
+                                  ? _MenuTile(
+                                      item: menus[i + 1],
+                                      onTap: () =>
+                                          _openMenu(context, menus[i + 1]),
+                                    )
+                                  : const SizedBox.shrink(),
                             ),
                           ],
                         ),
                       ),
-
                     Row(
                       children: [
                         const Spacer(),
                         Expanded(
                           flex: 2,
                           child: _MenuTile(
-                            item: const _MenuItem('การตั้งค่า', Icons.settings_outlined),
+                            item: const _MenuItem(
+                              'การตั้งค่า',
+                              Icons.settings_outlined,
+                            ),
                             onTap: () => context.push(AppRoutes.settings),
                           ),
                         ),
@@ -112,9 +176,12 @@ class HomePage extends ConsumerWidget {
                         Expanded(
                           flex: 3,
                           child: _MenuTile(
-                            item: const _MenuItem('โทร. 1669', Icons.phone_in_talk_rounded),
-                            color: AppColors.sos,
-                            labelColor: AppColors.sos,
+                            item: const _MenuItem(
+                              'โทร. 1669',
+                              Icons.phone_in_talk_rounded,
+                            ),
+                            color: scheme.error,
+                            labelColor: scheme.error,
                             onTap: () => _callSos(context),
                           ),
                         ),
@@ -148,13 +215,47 @@ class _AdminHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final waiting = ref.watch(supportChatsProvider).value?.where((c) => c.waitingForAdmin).length ?? 0;
+    final waiting =
+        ref
+            .watch(supportChatsProvider)
+            .value
+            ?.where((c) => c.waitingForAdmin)
+            .length ??
+        0;
 
     final menus = <(_MenuItem, int)>[
-      (const _MenuItem('แชทช่วยเหลือ', Icons.support_agent_rounded, AppRoutes.adminSupport), waiting),
-      (const _MenuItem('จัดการผู้ใช้', Icons.manage_accounts_outlined, AppRoutes.adminUsers), 0),
-      (const _MenuItem('ห้องแชทชุมชน', Icons.forum_outlined, AppRoutes.adminRooms), 0),
-      (const _MenuItem('บทความสุขภาพ', Icons.description_outlined, AppRoutes.adminArticles), 0),
+      (
+        const _MenuItem(
+          'แชทช่วยเหลือ',
+          Icons.support_agent_rounded,
+          AppRoutes.adminSupport,
+        ),
+        waiting,
+      ),
+      (
+        const _MenuItem(
+          'จัดการผู้ใช้',
+          Icons.manage_accounts_outlined,
+          AppRoutes.adminUsers,
+        ),
+        0,
+      ),
+      (
+        const _MenuItem(
+          'ห้องแชทชุมชน',
+          Icons.forum_outlined,
+          AppRoutes.adminRooms,
+        ),
+        0,
+      ),
+      (
+        const _MenuItem(
+          'บทความสุขภาพ',
+          Icons.description_outlined,
+          AppRoutes.adminArticles,
+        ),
+        0,
+      ),
     ];
 
     return Scaffold(
@@ -191,7 +292,10 @@ class _AdminHome extends ConsumerWidget {
                       Expanded(
                         flex: 2,
                         child: _MenuTile(
-                          item: const _MenuItem('การตั้งค่า', Icons.settings_outlined),
+                          item: const _MenuItem(
+                            'การตั้งค่า',
+                            Icons.settings_outlined,
+                          ),
                           onTap: () => context.push(AppRoutes.settings),
                         ),
                       ),
@@ -239,7 +343,11 @@ class _Header extends StatelessWidget {
         child: Row(
           children: [
             photoUrl == null
-                ? Icon(Icons.person_outline_rounded, size: 52, color: scheme.tertiary)
+                ? Icon(
+                    Icons.person_outline_rounded,
+                    size: 52,
+                    color: scheme.tertiary,
+                  )
                 : ProfileAvatar(size: 56, imageUrl: photoUrl),
             const SizedBox(width: 12),
             Expanded(
@@ -255,14 +363,17 @@ class _Header extends StatelessWidget {
                   if (isAdmin)
                     Container(
                       margin: const EdgeInsets.only(top: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: scheme.primary,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text(
+                      child: Text(
                         'ผู้ดูแลระบบ',
-                        style: TextStyle(fontSize: 15, color: Colors.white),
+                        style: TextStyle(fontSize: 15, color: scheme.onPrimary),
                       ),
                     ),
                 ],
@@ -279,19 +390,25 @@ class _MenuTile extends StatelessWidget {
   const _MenuTile({
     required this.item,
     required this.onTap,
-    this.color = AppColors.brown,
+    this.color,
     this.labelColor,
     this.badge = 0,
   });
 
   final _MenuItem item;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
   final Color? labelColor;
   final int badge;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tileColor = color ?? scheme.tertiary;
+    final tileIconColor = color == scheme.error
+        ? scheme.onError
+        : (color == null ? scheme.onTertiary : scheme.onPrimary);
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
@@ -302,11 +419,11 @@ class _MenuTile extends StatelessWidget {
             child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: color,
+                color: tileColor,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
+                    color: scheme.shadow.withValues(alpha: 0.15),
                     blurRadius: 12,
                     offset: const Offset(0, 6),
                   ),
@@ -315,7 +432,9 @@ class _MenuTile extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Center(child: Icon(item.icon, size: 72, color: Colors.white)),
+                  Center(
+                    child: Icon(item.icon, size: 72, color: tileIconColor),
+                  ),
                   if (badge > 0)
                     Positioned(
                       top: 10,
@@ -326,12 +445,12 @@ class _MenuTile extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.sos,
+                          color: scheme.error,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '$badge',
-                          style: const TextStyle(fontSize: 19, color: Colors.white),
+                          style: TextStyle(fontSize: 19, color: scheme.onError),
                         ),
                       ),
                     ),
@@ -345,8 +464,10 @@ class _MenuTile extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 20,
-              fontWeight: labelColor != null ? FontWeight.bold : FontWeight.normal,
-              color: labelColor ?? Theme.of(context).colorScheme.onSurface,
+              fontWeight: labelColor != null
+                  ? FontWeight.bold
+                  : FontWeight.normal,
+              color: labelColor ?? scheme.onSurface,
             ),
           ),
         ],
