@@ -95,7 +95,7 @@ class _ReminderTypeCard extends StatelessWidget {
           Material(
             elevation: 4,
             shadowColor: scheme.shadow,
-            color: scheme.surface,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -111,7 +111,7 @@ class _ReminderTypeCard extends StatelessWidget {
                     type.image,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => ColoredBox(
-                      color: scheme.surface,
+                      color: Colors.white,
                       child: Center(
                         child: Icon(
                           type.icon,

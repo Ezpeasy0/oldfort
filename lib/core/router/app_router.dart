@@ -6,10 +6,6 @@ import '../../features/admin/presentation/admin_articles_page.dart';
 import '../../features/admin/presentation/admin_rooms_page.dart';
 import '../../features/admin/presentation/admin_users_page.dart';
 import '../../features/admin/presentation/support_inbox_page.dart';
-import '../../features/reminders/presentation/reminder_hub_page.dart';
-import '../../features/reminders/data/reminder_repository.dart';
-import '../../features/reminders/presentation/reminder_list_page.dart';
-import '../../features/reminders/presentation/water_reminder_page.dart';
 import '../../features/articles/presentation/article_detail_page.dart';
 import '../../features/articles/presentation/articles_page.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -22,8 +18,14 @@ import '../../features/chat/presentation/chat_room_page.dart';
 import '../../features/chat/presentation/group_settings_page.dart';
 import '../../features/chat/presentation/private_chats_page.dart';
 import '../../features/friends/presentation/friends_page.dart';
+import '../../features/memoryandhearingtest/presentation/memory_and_hearing_test_page.dart';
 import '../../features/friends/presentation/user_profile_page.dart';
+import '../../features/healthassessment/presentation/health_assessment_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/reminders/data/reminder_repository.dart';
+import '../../features/reminders/presentation/reminder_hub_page.dart';
+import '../../features/reminders/presentation/reminder_list_page.dart';
+import '../../features/reminders/presentation/water_reminder_page.dart';
 import '../../features/settings/presentation/change_phone_page.dart';
 import '../../features/settings/presentation/display_settings_page.dart';
 import '../../features/settings/presentation/profile_page.dart';
@@ -45,11 +47,13 @@ class AppRoutes {
   static const changePhone = '/settings/profile/phone';
   static const display = '/settings/display';
   static const friends = '/friends';
+  static const memoryAndHearingTest = '/memory-and-hearing-test';
   static const userProfile = '/user/:uid';
   static const reminders = '/reminders';
   static const medicationReminder = '/reminders/medication';
   static const waterReminder = '/reminders/water';
   static const exerciseReminder = '/reminders/exercise';
+  static const healthAssessment = '/health-assessment';
   static const chat = '/chat';
   static const communityRooms = '/chat/community';
   static const privateChats = '/chat/private';
@@ -180,6 +184,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const FriendsPage(),
       ),
       GoRoute(
+        path: AppRoutes.memoryAndHearingTest,
+        builder: (context, state) => const MemoryAndHearingTestPage(),
+      ),
+      GoRoute(
         path: AppRoutes.userProfile,
         builder: (context, state) =>
             UserProfilePage(uid: state.pathParameters['uid']!),
@@ -190,7 +198,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.medicationReminder,
-        builder: (context, state) => const ReminderListPage(kind: ReminderKind.medication),
+        builder: (context, state) =>
+            const ReminderListPage(kind: ReminderKind.medication),
       ),
       GoRoute(
         path: AppRoutes.waterReminder,
@@ -198,7 +207,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.exerciseReminder,
-        builder: (context, state) => const ReminderListPage(kind: ReminderKind.exercise),
+        builder: (context, state) =>
+            const ReminderListPage(kind: ReminderKind.exercise),
+      ),
+      GoRoute(
+        path: AppRoutes.healthAssessment,
+        builder: (context, state) => const HealthAssessmentPage(),
       ),
       GoRoute(
         path: AppRoutes.chat,

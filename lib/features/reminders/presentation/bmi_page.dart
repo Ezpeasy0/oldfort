@@ -86,6 +86,15 @@ class _BmiPageState extends State<BmiPage> {
     super.dispose();
   }
 
+  void _resetResultOnInput(String _) {
+    if (_bmi != null || _category != null) {
+      setState(() {
+        _bmi = null;
+        _category = null;
+      });
+    }
+  }
+
   void _calculateBmi() {
     final heightCm = double.tryParse(_heightController.text.trim());
     final weightKg = double.tryParse(_weightController.text.trim());
@@ -153,6 +162,7 @@ class _BmiPageState extends State<BmiPage> {
                   decimal: true,
                 ),
                 textInputAction: TextInputAction.next,
+                onChanged: _resetResultOnInput,
                 style: TextStyle(
                   fontSize: 20,
                   fontFamily: AppTheme.fontFamily,
@@ -201,6 +211,7 @@ class _BmiPageState extends State<BmiPage> {
                   decimal: true,
                 ),
                 textInputAction: TextInputAction.done,
+                onChanged: _resetResultOnInput,
                 onSubmitted: (_) => _calculateBmi(),
                 style: TextStyle(
                   fontSize: 20,
@@ -444,7 +455,6 @@ class _BmiGaugePainter extends CustomPainter {
 
     final rect = Rect.fromCircle(center: center, radius: outerRadius);
 
-    // เส้นเชื่อมป้ายเกณฑ์ทั้ง 5 จุด
     final linePaint = Paint()
       ..color = lineColor
       ..strokeWidth = 1.5;
@@ -471,7 +481,6 @@ class _BmiGaugePainter extends CustomPainter {
       canvas.drawCircle(start, 4, Paint()..color = lineColor);
     }
 
-    // กรอบโค้งพื้นหลัง
     canvas.drawArc(
       rect.inflate(4),
       math.pi,
@@ -484,7 +493,6 @@ class _BmiGaugePainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // 5 โซนสีตามเกณฑ์ BMI
     const categories = _BmiCategory.values;
     for (var i = 0; i < categories.length; i++) {
       final startAngle = math.pi + i * (segmentSweep + gapAngle);
@@ -501,7 +509,6 @@ class _BmiGaugePainter extends CustomPainter {
       );
     }
 
-    // เข็มชี้ตำแหน่ง BMI ปัจจุบัน
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(pointerAngle);

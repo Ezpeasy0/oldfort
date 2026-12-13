@@ -80,6 +80,17 @@ flutter:
     - assets/images/Logo.png
     - assets/images/chat/
     - assets/images/reminder/
+    - assets/sounds/
+    - assets/sounds/memory/
+    - assets/sounds/hearing/level_1/
+    - assets/sounds/hearing/level_2/
+    - assets/images/memoryandhearingtest/
+    - assets/images/memoryandhearingtest/memory/level_1/
+    - assets/images/memoryandhearingtest/memory/level_2/
+    - assets/images/memoryandhearingtest/memory/level_3/
+    - assets/images/memoryandhearingtest/memory/level_4/
+    - assets/images/memoryandhearingtest/memory/level_5/
+    - assets/images/memoryandhearingtest/memory/level_6/
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

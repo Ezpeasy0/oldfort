@@ -65,89 +65,97 @@ class HomePage extends ConsumerWidget {
         AppRoutes.chat,
       ),
       _MenuItem('เพื่อน', Icons.people_outline_rounded, AppRoutes.friends),
-      _MenuItem('เกมทดสอบ\nสุขภาพ', Icons.sports_esports_outlined),
+      _MenuItem(
+        'เกมทดสอบ\nสุขภาพ',
+        Icons.sports_esports_outlined,
+        AppRoutes.memoryAndHearingTest,
+      ),
       _MenuItem('บทความสุขภาพ', Icons.description_outlined, AppRoutes.articles),
-      _MenuItem('แบบสอบถาม\nสุขภาพทั่วไป', Icons.question_mark_rounded),
+      _MenuItem(
+        'แบบสอบถาม\nสุขภาพทั่วไป',
+        Icons.question_mark_rounded,
+        AppRoutes.healthAssessment,
+      ),
     ];
 
     return PushStarter(
       child: ReminderSyncer(
         child: Scaffold(
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              _Header(name: profile?.fullName ?? '', photoUrl: photoUrl),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < menus.length; i += 2)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 20),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: _MenuTile(
-                                item: menus[i],
-                                onTap: () => _openMenu(context, menus[i]),
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                _Header(name: profile?.fullName ?? '', photoUrl: photoUrl),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < menus.length; i += 2)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 20),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _MenuTile(
+                                  item: menus[i],
+                                  onTap: () => _openMenu(context, menus[i]),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(
-                              child: i + 1 < menus.length
-                                  ? _MenuTile(
-                                      item: menus[i + 1],
-                                      onTap: () =>
-                                          _openMenu(context, menus[i + 1]),
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
-                          ],
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: i + 1 < menus.length
+                                    ? _MenuTile(
+                                        item: menus[i + 1],
+                                        onTap: () =>
+                                            _openMenu(context, menus[i + 1]),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
                         ),
+                      Row(
+                        children: [
+                          const Spacer(),
+                          Expanded(
+                            flex: 2,
+                            child: _MenuTile(
+                              item: const _MenuItem(
+                                'การตั้งค่า',
+                                Icons.settings_outlined,
+                              ),
+                              onTap: () => context.push(AppRoutes.settings),
+                            ),
+                          ),
+                          const Spacer(),
+                        ],
                       ),
-                    Row(
-                      children: [
-                        const Spacer(),
-                        Expanded(
-                          flex: 2,
-                          child: _MenuTile(
-                            item: const _MenuItem(
-                              'การตั้งค่า',
-                              Icons.settings_outlined,
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          const Spacer(),
+                          Expanded(
+                            flex: 3,
+                            child: _MenuTile(
+                              item: const _MenuItem(
+                                'โทร. 1669',
+                                Icons.phone_in_talk_rounded,
+                              ),
+                              color: scheme.error,
+                              labelColor: scheme.error,
+                              onTap: () => _callSos(context),
                             ),
-                            onTap: () => context.push(AppRoutes.settings),
                           ),
-                        ),
-                        const Spacer(),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        const Spacer(),
-                        Expanded(
-                          flex: 3,
-                          child: _MenuTile(
-                            item: const _MenuItem(
-                              'โทร. 1669',
-                              Icons.phone_in_talk_rounded,
-                            ),
-                            color: scheme.error,
-                            labelColor: scheme.error,
-                            onTap: () => _callSos(context),
-                          ),
-                        ),
-                        const Spacer(),
-                      ],
-                    ),
-                  ],
+                          const Spacer(),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
