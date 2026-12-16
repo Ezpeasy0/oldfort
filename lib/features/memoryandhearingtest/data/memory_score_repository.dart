@@ -194,7 +194,7 @@ class _MemoryScoreStatsPageState extends State<MemoryScoreStatsPage> {
   }
 
   List<MemoryScoreRecord> _filteredRecords() {
-    final all = MemoryScoreRepository.records.reversed.toList();
+    final all = MemoryScoreRepository.records.toList();
     final now = DateTime.now();
     switch (_filter) {
       case _StatsFilter.all:

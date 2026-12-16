@@ -184,7 +184,7 @@ class _HearingScoreStatsPageState extends State<HearingScoreStatsPage> {
   }
 
   List<HearingScoreRecord> _filteredRecords() {
-    final all = HearingScoreRepository.records.reversed.toList();
+    final all = HearingScoreRepository.records.toList();
     final now = DateTime.now();
     switch (_filter) {
       case _HearingStatsFilter.all:
